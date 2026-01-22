@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-demo-dev
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-demo
+    environment: dev
+  # Finalizer pour la cascade delete
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # Référence au projet
+  project: argocd-demo
+
+  # Source du code
+  source:
+    # IMPORTANT: Remplacer par votre URL de repository GitHub
+    repoURL: https://github.com/VOTRE_USERNAME/example_argocd.git
+    targetRevision: main
+    path: k8s/overlays/dev
+
+  # Destination
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+
+  # Politique de synchronisation
+  syncPolicy:
+    # Auto-sync activé pour dev
+    automated:
+      # Permet de supprimer les ressources qui ne sont plus dans Git
+      prune: true
+      # Répare automatiquement les dérives de configuration
+      selfHeal: true
+      # Autorise les namespaces vides
+      allowEmpty: false
+
+    # Options de sync
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+
+    # Retry en cas d'échec
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # Paramètres de révision
+  revisionHistoryLimit: 10

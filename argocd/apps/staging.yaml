@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-demo-staging
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-demo
+    environment: staging
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: argocd-demo
+
+  source:
+    # IMPORTANT: Remplacer par votre URL de repository GitHub
+    repoURL: https://github.com/VOTRE_USERNAME/example_argocd.git
+    targetRevision: main
+    path: k8s/overlays/staging
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+
+  syncPolicy:
+    # Sync MANUEL pour staging - nécessite une approbation
+    # automated: {} # Commenté volontairement
+    
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      # Validation des manifests
+      - Validate=true
+
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+
+  revisionHistoryLimit: 10
+
+  # Informations supplémentaires affichées dans l'UI
+  info:
+    - name: Environment
+      value: Staging
+    - name: Team
+      value: Platform
+    - name: Documentation
+      value: https://github.com/VOTRE_USERNAME/example_argocd

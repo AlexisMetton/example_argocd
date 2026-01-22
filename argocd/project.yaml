@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: argocd-demo
+  namespace: argocd
+  # Finalizer qui empêche la suppression si des applications existent encore
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # Description du projet
+  description: "Projet de démonstration ArgoCD avec multi-environnements"
+
+  # Repositories sources autorisés
+  sourceRepos:
+    - "*"  # En production, spécifier le repo exact
+
+  # Destinations autorisées (clusters et namespaces)
+  destinations:
+    - namespace: dev
+      server: https://kubernetes.default.svc
+    - namespace: staging
+      server: https://kubernetes.default.svc
+    - namespace: prod
+      server: https://kubernetes.default.svc
+
+  # Ressources cluster autorisées
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+
+  # Ressources namespace autorisées
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+
+  # Rôles du projet (RBAC)
+  roles:
+    - name: developer
+      description: "Accès en lecture seule pour les développeurs"
+      policies:
+        - p, proj:argocd-demo:developer, applications, get, argocd-demo/*, allow
+        - p, proj:argocd-demo:developer, applications, sync, argocd-demo/dev-*, allow
+      groups:
+        - developers
+
+    - name: operator
+      description: "Accès complet pour les opérateurs"
+      policies:
+        - p, proj:argocd-demo:operator, applications, *, argocd-demo/*, allow
+      groups:
+        - operators

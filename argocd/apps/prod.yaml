@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-demo-prod
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-demo
+    environment: prod
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    # Notifications (si ArgoCD Notifications est configuré)
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: prod-deployments
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: prod-alerts
+spec:
+  project: argocd-demo
+
+  source:
+    # IMPORTANT: Remplacer par votre URL de repository GitHub
+    repoURL: https://github.com/VOTRE_USERNAME/example_argocd.git
+    targetRevision: main
+    path: k8s/overlays/prod
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+
+  syncPolicy:
+    # Sync MANUEL pour prod - nécessite une approbation explicite
+    # automated: {} # Désactivé pour la production
+    
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - Validate=true
+      # Applique les changements côté serveur
+      - ServerSideApply=true
+
+    retry:
+      limit: 2
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+
+  revisionHistoryLimit: 15
+
+  info:
+    - name: Environment
+      value: Production
+    - name: Team
+      value: Platform
+    - name: On-Call
+      value: "#platform-oncall"
+    - name: Runbook
+      value: https://github.com/VOTRE_USERNAME/example_argocd/wiki/runbook
